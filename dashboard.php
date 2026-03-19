@@ -285,7 +285,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['product_id'])) {
                 <div class="testimonial-author">
                     <img src="images/raffy.jpg" alt="Maria Santos" class="author-profile">
                     <div class="author-info">
-                        <h4>Charlito Serenio</h4>
+                        <h4>Juan Dela Cruz</h4>
                         <p>Brgy. Santa Cruz Hilongos, Leyte</p>
                     </div>
                 </div>
@@ -304,7 +304,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['product_id'])) {
                 <div class="testimonial-author">
                     <img src="images/bebe.jpg" alt="Juan Cruz" class="author-profile">
                     <div class="author-info">
-                        <h4>Joshua Variacion</h4>
+                        <h4>Robin Padaplin</h4>
                         <p>Brgy. San Roque Hilongos, Leyte</p>
                     </div>
                 </div>
@@ -323,7 +323,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['product_id'])) {
                 <div class="testimonial-author">
                     <img src="images/papart.jpg" alt="Raffy Agravante" class="author-profile">
                     <div class="author-info">
-                        <h4>Raffy Agravante</h4>
+                        <h4>Polano Makabugto</h4>
                         <p>Brgy. San Juan Hilongos, Leyte</p>
                     </div>
                 </div>

@@ -511,106 +511,81 @@ include 'header.php';
 <?php include 'footer.php'; ?>
 
 <script>
-// Tab switching and modal handling
 document.addEventListener('DOMContentLoaded', function() {
-    // Tab switching
-    document.querySelectorAll('.profile-tab-btn').forEach(btn => {
-        btn.addEventListener('click', function() {
+    const tabButtons = document.querySelectorAll('.profile-tab-btn');
+    const tabContents = document.querySelectorAll('.profile-tab-content');
+    const currentTab = new URLSearchParams(window.location.search).get('tab') || 'settings';
+
+    function setActiveTab(tabName) {
+        tabButtons.forEach(button => {
+            button.classList.toggle('active', button.getAttribute('data-tab') === tabName);
+        });
+
+        tabContents.forEach(content => {
+            content.classList.toggle('active', content.id === tabName + '-tab');
+        });
+    }
+
+    setActiveTab(currentTab);
+
+    tabButtons.forEach(button => {
+        button.addEventListener('click', function() {
             const tabName = this.getAttribute('data-tab');
+            setActiveTab(tabName);
 
-            // Remove active class from all buttons and contents
-            document.querySelectorAll('.profile-tab-btn').forEach(b => b.classList.remove('active'));
-            document.querySelectorAll('.profile-tab-content').forEach(c => c.classList.remove('active'));
-
-            // Add active class to clicked button and corresponding content
-            this.classList.add('active');
-            document.getElementById(tabName + '-tab').classList.add('active');
-
-            // Update URL without page reload
             const url = new URL(window.location);
             url.searchParams.set('tab', tabName);
             window.history.pushState({}, '', url);
         });
     });
 
-    // Profile Edit Modal Handling
     const editModal = document.getElementById('editModal');
     const editToggleBtn = document.getElementById('editToggleBtn');
     const closeEditModal = document.getElementById('closeEditModal');
     const cancelEditBtn = document.getElementById('cancelEditBtn');
 
+    function openEditModal() {
+        if (!editModal) {
+            return;
+        }
+
+        editModal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+        if (!editModal) {
+            return;
+        }
+
+        editModal.style.display = 'none';
+        document.body.style.overflow = 'auto';
+    }
+
     if (editToggleBtn) {
-        editToggleBtn.addEventListener('click', function() {
-            editModal.style.display = 'flex';
-            document.body.style.overflow = 'hidden';
-        });
+        editToggleBtn.addEventListener('click', openEditModal);
     }
 
     if (closeEditModal) {
-        closeEditModal.addEventListener('click', function() {
-            editModal.style.display = 'none';
-            document.body.style.overflow = 'auto';
-        });
+        closeEditModal.addEventListener('click', closeModal);
     }
 
     if (cancelEditBtn) {
-        cancelEditBtn.addEventListener('click', function() {
-            editModal.style.display = 'none';
-            document.body.style.overflow = 'auto';
-        });
+        cancelEditBtn.addEventListener('click', closeModal);
     }
 
-    // Close modal when clicking outside
     if (editModal) {
-        editModal.addEventListener('click', function(e) {
-            if (e.target === editModal) {
-                editModal.style.display = 'none';
-                document.body.style.overflow = 'auto';
-            }
-        });
-    }
-    const editModal = document.getElementById('editModal');
-    const editToggleBtn = document.getElementById('editToggleBtn');
-    const closeEditModal = document.getElementById('closeEditModal');
-    const cancelEditBtn = document.getElementById('cancelEditBtn');
-
-    if (editToggleBtn) {
-        editToggleBtn.addEventListener('click', function() {
-            editModal.style.display = 'flex';
-            document.body.style.overflow = 'hidden';
-        });
-    }
-
-    if (closeEditModal) {
-        closeEditModal.addEventListener('click', function() {
-            editModal.style.display = 'none';
-            document.body.style.overflow = 'auto';
-        });
-    }
-
-    if (cancelEditBtn) {
-        cancelEditBtn.addEventListener('click', function() {
-            editModal.style.display = 'none';
-            document.body.style.overflow = 'auto';
-        });
-    }
-
-    // Close modal when clicking outside
-    if (editModal) {
-        editModal.addEventListener('click', function(e) {
-            if (e.target === editModal) {
-                editModal.style.display = 'none';
-                document.body.style.overflow = 'auto';
+        editModal.addEventListener('click', function(event) {
+            if (event.target === editModal) {
+                closeModal();
             }
         });
     }
 
-    // Enhanced form validation with real-time feedback
     const form = document.querySelector('.profile-edit-form');
     if (form) {
         const inputs = form.querySelectorAll('input, textarea');
 
-        // Real-time validation
         inputs.forEach(input => {
             input.addEventListener('blur', function() {
                 validateField(this);
@@ -621,7 +596,7 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
 
-        form.addEventListener('submit', function(e) {
+        form.addEventListener('submit', function(event) {
             let isValid = true;
 
             inputs.forEach(input => {
@@ -631,11 +606,10 @@ document.addEventListener('DOMContentLoaded', function() {
             });
 
             if (!isValid) {
-                e.preventDefault();
+                event.preventDefault();
                 return false;
             }
 
-            // Show loading state
             const submitBtn = form.querySelector('.btn-save');
             if (submitBtn) {
                 submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
@@ -643,6 +617,44 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     }
+
+    const phoneInput = document.getElementById('phone');
+    if (phoneInput) {
+        phoneInput.addEventListener('input', function(event) {
+            let value = event.target.value.replace(/\D/g, '');
+
+            if (value.startsWith('09') && value.length > 11) {
+                value = value.substring(0, 11);
+            }
+
+            if (value.startsWith('02') && value.length > 10) {
+                value = value.substring(0, 10);
+            }
+
+            if (value.length === 11 && value.startsWith('09')) {
+                event.target.value = value.replace(/(\d{4})(\d{3})(\d{4})/, '$1-$2-$3');
+                return;
+            }
+
+            if (value.length === 10 && value.startsWith('02')) {
+                event.target.value = value.replace(/(\d{2})(\d{3})(\d{5})/, '($1) $2-$3');
+                return;
+            }
+
+            event.target.value = value;
+        });
+    }
+
+    setTimeout(function() {
+        const messages = document.querySelectorAll('.success-message, .error-message');
+        messages.forEach(message => {
+            message.style.transition = 'opacity 0.5s ease';
+            message.style.opacity = '0';
+            setTimeout(function() {
+                message.remove();
+            }, 500);
+        });
+    }, 5000);
 });
 
 function validateField(field) {
@@ -651,7 +663,6 @@ function validateField(field) {
     let isValid = true;
     let errorMessage = '';
 
-    // Clear previous error
     clearFieldError(field);
 
     switch (fieldName) {
@@ -666,16 +677,14 @@ function validateField(field) {
             break;
 
         case 'email':
-            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-            if (!emailRegex.test(value)) {
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
                 errorMessage = 'Please enter a valid email address.';
                 isValid = false;
             }
             break;
 
         case 'phone':
-            const phoneRegex = /^(09|\+639|9)[0-9]{9}$|^(02|\+632|2)[0-9]{7,8}$/;
-            if (!phoneRegex.test(value.replace(/[-\s]/g, ''))) {
+            if (!/^(09|\+639|9)[0-9]{9}$|^(02|\+632|2)[0-9]{7,8}$/.test(value.replace(/[\s\-()]/g, ''))) {
                 errorMessage = 'Please enter a valid Philippine phone number.';
                 isValid = false;
             }
@@ -686,6 +695,9 @@ function validateField(field) {
                 errorMessage = 'Address must not exceed 500 characters.';
                 isValid = false;
             }
+            break;
+
+        default:
             break;
     }
 
@@ -699,53 +711,24 @@ function validateField(field) {
 function showFieldError(field, message) {
     field.classList.add('field-error');
 
-    // Create or update error message
     let errorElement = field.parentElement.querySelector('.field-error-message');
     if (!errorElement) {
         errorElement = document.createElement('div');
         errorElement.className = 'field-error-message';
         field.parentElement.appendChild(errorElement);
     }
+
     errorElement.textContent = message;
 }
 
 function clearFieldError(field) {
     field.classList.remove('field-error');
+
     const errorElement = field.parentElement.querySelector('.field-error-message');
     if (errorElement) {
         errorElement.remove();
     }
 }
-                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
-                submitBtn.disabled = true;
-            }
-        });
-    // Real-time phone number formatting
-    const phoneInput = document.getElementById('phone');
-    if (phoneInput) {
-        phoneInput.addEventListener('input', function(e) {
-            let value = e.target.value.replace(/\D/g, '');
-
-            if (value.startsWith('09') && value.length >= 11) {
-                value = value.substring(0, 11);
-                e.target.value = value.replace(/(\d{4})(\d{3})(\d{4})/, '$1-$2-$3');
-            } else if (value.startsWith('02') && value.length >= 10) {
-                value = value.substring(0, 10);
-                e.target.value = value.replace(/(\d{2})(\d{3})(\d{4})/, '($1) $2-$3');
-            }
-        });
-    }
-
-    // Auto-hide messages after 5 seconds
-    setTimeout(function() {
-        const messages = document.querySelectorAll('.success-message, .error-message');
-        messages.forEach(msg => {
-            msg.style.transition = 'opacity 0.5s ease';
-            msg.style.opacity = '0';
-            setTimeout(() => msg.remove(), 500);
-        });
-    }, 5000);
-});
 
 </body>
 </html>

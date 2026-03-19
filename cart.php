@@ -3,6 +3,20 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+function findCartItemKeyByProductId(array $cart, int $productId) {
+    foreach ($cart as $key => $item) {
+        if (is_array($item) && isset($item['id']) && (int)$item['id'] === $productId) {
+            return $key;
+        }
+    }
+
+    if (isset($cart[$productId]) && is_array($cart[$productId])) {
+        return $productId;
+    }
+
+    return null;
+}
+
 // Handle add, increment, decrement, remove in one place
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['product_id'])) {
     $id = (int)($_POST['product_id'] ?? 0);
@@ -15,20 +29,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['product_id'])) {
         $_SESSION['cart'] = [];
     }
 
-    if ($action === 'increment' && isset($_SESSION['cart'][$id])) {
-        $_SESSION['cart'][$id]['quantity'] += 1;
-        error_log("Incremented item $id, new quantity: " . $_SESSION['cart'][$id]['quantity']);
-    } elseif ($action === 'decrement' && isset($_SESSION['cart'][$id])) {
-        $newQty = $_SESSION['cart'][$id]['quantity'] - 1;
+    $cartKey = findCartItemKeyByProductId($_SESSION['cart'], $id);
+
+    if ($action === 'increment' && $cartKey !== null) {
+        $_SESSION['cart'][$cartKey]['quantity'] += 1;
+        error_log("Incremented item $id, new quantity: " . $_SESSION['cart'][$cartKey]['quantity']);
+    } elseif ($action === 'decrement' && $cartKey !== null) {
+        $newQty = $_SESSION['cart'][$cartKey]['quantity'] - 1;
         if ($newQty < 1) {
-            unset($_SESSION['cart'][$id]);
+            unset($_SESSION['cart'][$cartKey]);
             error_log("Removed item $id due to quantity 0");
         } else {
-            $_SESSION['cart'][$id]['quantity'] = $newQty;
+            $_SESSION['cart'][$cartKey]['quantity'] = $newQty;
             error_log("Decremented item $id, new quantity: $newQty");
         }
-    } elseif ($action === 'remove' && isset($_SESSION['cart'][$id])) {
-        unset($_SESSION['cart'][$id]);
+    } elseif ($action === 'remove' && $cartKey !== null) {
+        unset($_SESSION['cart'][$cartKey]);
         error_log("Removed item $id from cart");
     } elseif ($action === 'remove') {
         error_log("Remove action failed: item $id not found in cart");
@@ -39,10 +55,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['product_id'])) {
         $image = trim($_POST['product_image'] ?? '');
         $quantity = max(1, (int)($_POST['quantity'] ?? 1));
 
-        if (isset($_SESSION['cart'][$id])) {
-            $_SESSION['cart'][$id]['quantity'] += $quantity;
+        if ($cartKey !== null) {
+            $_SESSION['cart'][$cartKey]['quantity'] += $quantity;
         } else {
-            $_SESSION['cart'][$id] = [
+            $_SESSION['cart'][] = [
                 'id' => $id,
                 'name' => $name,
                 'price' => $price,
@@ -203,42 +219,9 @@ include 'header.php';
                             </div>
                         </div>
 
-                        <!-- Payment Method Selection -->
-                        <div class="payment-section">
-                            <h3><i class="fas fa-credit-card"></i> Payment Method</h3>
-                            <div class="payment-options">
-                                <label class="payment-option active">
-                                    <input type="radio" name="payment_method" value="cod" checked>
-                                    <div class="payment-content">
-                                        <div class="payment-icon">
-                                            <i class="fas fa-truck-fast"></i>
-                                        </div>
-                                        <div class="payment-details">
-                                            <span class="payment-title">Cash on Delivery</span>
-                                            <span class="payment-description">Pay when your order arrives</span>
-                                        </div>
-                                    </div>
-                                </label>
-
-                                <label class="payment-option">
-                                    <input type="radio" name="payment_method" value="gcash">
-                                    <div class="payment-content">
-                                        <div class="payment-icon">
-                                            <i class="fas fa-mobile-alt"></i>
-                                        </div>
-                                        <div class="payment-details">
-                                            <span class="payment-title">GCash</span>
-                                            <span class="payment-description">Pay instantly with GCash</span>
-                                        </div>
-                                    </div>
-                                </label>
-                            </div>
-                        </div>
-
                         <!-- Checkout Button -->
                         <div class="checkout-section">
                             <form action="checkout.php" method="get" class="checkout-form">
-                                <input type="hidden" name="payment_method" value="cod" id="selected_payment">
                                 <button type="submit" class="btn-checkout">
                                     <i class="fas fa-lock"></i>
                                     Proceed to Checkout
@@ -295,35 +278,6 @@ document.addEventListener('DOMContentLoaded', function() {
             if (form) {
                 form.querySelector('input[name="product_id"]').value = productId;
                 form.submit();
-            }
-        });
-    });
-
-    // Remove item functionality
-    document.querySelectorAll('.btn-remove').forEach(btn => {
-        btn.addEventListener('click', function() {
-            if (confirm('Are you sure you want to remove this item from your cart?')) {
-                const productId = this.dataset.productId;
-                const form = document.getElementById('remove-form');
-
-                if (form) {
-                    form.querySelector('input[name="product_id"]').value = productId;
-                    form.submit();
-                }
-            }
-        });
-    });
-
-    // Payment method selection
-    document.querySelectorAll('.payment-option').forEach(option => {
-        option.addEventListener('click', function() {
-            document.querySelectorAll('.payment-option').forEach(opt => opt.classList.remove('active'));
-            this.classList.add('active');
-
-            const radio = this.querySelector('input[type="radio"]');
-            if (radio) {
-                radio.checked = true;
-                document.getElementById('selected_payment').value = radio.value;
             }
         });
     });

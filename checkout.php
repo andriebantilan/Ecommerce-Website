@@ -4,25 +4,19 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 $orderPlaced = false;
-$paymentUsed = 'Cash on Delivery';
 
 if (
     $_SERVER['REQUEST_METHOD'] === 'POST'
     && isset($_POST['place_order'])
-    && isset($_POST['payment_method'])
     && !empty($_SESSION['cart'])
 ) {
     $orderPlaced = true;
-    $paymentUsed = $_POST['payment_method'] === 'gcash' ? 'GCash' : 'Cash on Delivery';
     $_SESSION['cart'] = [];
 }
 
 $cartItems = $_SESSION['cart'] ?? [];
 $cartHasItems = !empty($cartItems);
 $cartTotal = 0;
-$selectedPaymentInput = $_POST['payment_method'] ?? $_GET['payment_method'] ?? ($_SESSION['selected_payment_method'] ?? 'cod');
-$selectedPayment = $selectedPaymentInput === 'gcash' ? 'gcash' : 'cod';
-$_SESSION['selected_payment_method'] = $selectedPayment;
 
 include 'header.php';
 ?>
@@ -38,99 +32,102 @@ include 'header.php';
 </head>
 <body>
 
-<main class="cart-page">
-    <div class="cart-header">
-        <h1>Checkout</h1>
+<main class="checkout-page">
+    <div class="checkout-shell">
+        <header class="checkout-hero">
+            <div>
+                <p class="checkout-kicker">Secure Checkout</p>
+                <h1>Complete Your Order</h1>
+                <?php if ($cartHasItems): ?>
+                    <p class="checkout-subtitle">Review your items, select payment, and place your order in one step.</p>
+                <?php else: ?>
+                    <p class="checkout-subtitle">Your cart is currently empty. Add coffee products to continue.</p>
+                <?php endif; ?>
+            </div>
+            <div class="checkout-stepper" aria-hidden="true">
+                <span class="step done">1. Cart</span>
+                <span class="step active">2. Checkout</span>
+            </div>
+        </header>
+
+        <?php if ($orderPlaced): ?>
+            <div class="checkout-success" role="status">
+                <div class="success-icon"><i class="fa-solid fa-check"></i></div>
+                <div class="success-copy">
+                    <h2>Order Placed Successfully</h2>
+                    <p>Your order is confirmed and we are preparing it now.</p>
+                </div>
+                <div class="success-actions">
+                    <a class="success-btn" href="products.php">Continue Shopping</a>
+                    <a class="success-link" href="profile.php">Go to Profile</a>
+                </div>
+            </div>
+        <?php endif; ?>
+
         <?php if ($cartHasItems): ?>
-            <p>Review your items before placing your order.</p>
+            <div class="checkout-layout">
+                <section class="checkout-items-panel">
+                    <div class="panel-header">
+                        <h2><i class="fas fa-bag-shopping"></i> Order Items</h2>
+                        <span class="panel-badge"><?php echo count($cartItems); ?> item<?php echo count($cartItems) > 1 ? 's' : ''; ?></span>
+                    </div>
+
+                    <div class="checkout-item-list">
+                        <?php foreach ($cartItems as $item): ?>
+                            <?php $lineTotal = $item['price'] * $item['quantity']; $cartTotal += $lineTotal; ?>
+                            <article class="checkout-item-card">
+                                <img src="<?php echo htmlspecialchars($item['image']); ?>" alt="<?php echo htmlspecialchars($item['name']); ?>" class="checkout-item-image">
+                                <div class="checkout-item-info">
+                                    <h3><?php echo htmlspecialchars($item['name']); ?></h3>
+                                    <p class="item-meta">₱<?php echo number_format($item['price'], 2); ?> each</p>
+                                    <div class="item-row">
+                                        <span>Qty: <?php echo (int)$item['quantity']; ?></span>
+                                        <strong>₱<?php echo number_format($lineTotal, 2); ?></strong>
+                                    </div>
+                                </div>
+                            </article>
+                        <?php endforeach; ?>
+                    </div>
+                </section>
+
+                <aside class="checkout-summary-panel">
+                    <form class="checkout-payment-form" action="checkout.php" method="post">
+                        <div class="panel-header">
+                            <h2><i class="fas fa-receipt"></i> Order Summary</h2>
+                            <span class="panel-badge">Step 2/2</span>
+                        </div>
+
+                        <div class="checkout-totals">
+                            <div class="totals-row">
+                                <span>Items Total</span>
+                                <span>₱<?php echo number_format($cartTotal, 2); ?></span>
+                            </div>
+                            <div class="totals-row">
+                                <span>Shipping</span>
+                                <span class="free">Free</span>
+                            </div>
+                            <div class="totals-row grand-total">
+                                <span>Grand Total</span>
+                                <span>₱<?php echo number_format($cartTotal, 2); ?></span>
+                            </div>
+                        </div>
+
+                        <button class="checkout-place-order" type="submit" name="place_order" value="1">
+                            <i class="fas fa-lock"></i>
+                            Place Order Securely
+                        </button>
+                    </form>
+                </aside>
+            </div>
         <?php else: ?>
-            <p>Your cart is empty. Add products to proceed.</p>
+            <section class="checkout-empty-state">
+                <div class="empty-icon"><i class="fas fa-mug-hot"></i></div>
+                <h2>No items to checkout</h2>
+                <p>Add products to your cart first, then come back here to complete your order.</p>
+                <a class="checkout-back-products" href="products.php">Back to Products</a>
+            </section>
         <?php endif; ?>
     </div>
-
-    <?php if ($orderPlaced): ?>
-        <div class="order-success" role="status">
-            <div class="order-success-icon"><i class="fa-solid fa-check"></i></div>
-            <div class="order-success-copy">
-                <h2>Thank you! Order placed.</h2>
-                <p>We received your order using <?php echo htmlspecialchars($paymentUsed); ?>. You will get updates soon.</p>
-            </div>
-            <div class="order-success-actions">
-                <a class="btn-primary" href="products.php">Continue shopping</a>
-                <a class="ghost-link" href="profile.php">Go to profile</a>
-            </div>
-        </div>
-    <?php endif; ?>
-
-    <?php if ($cartHasItems): ?>
-        <div class="cart-grid">
-            <div class="cart-items">
-                <?php foreach ($cartItems as $item): ?>
-                    <?php $lineTotal = $item['price'] * $item['quantity']; $cartTotal += $lineTotal; ?>
-                    <div class="cart-item">
-                        <img src="<?php echo htmlspecialchars($item['image']); ?>" alt="<?php echo htmlspecialchars($item['name']); ?>">
-                        <div class="cart-item-info">
-                            <h3><?php echo htmlspecialchars($item['name']); ?></h3>
-                            <p class="cart-price">₱<?php echo number_format($item['price'], 2); ?> × <?php echo (int)$item['quantity']; ?></p>
-                            <p class="cart-subtotal">Subtotal: ₱<?php echo number_format($lineTotal, 2); ?></p>
-                        </div>
-                    </div>
-                <?php endforeach; ?>
-            </div>
-
-            <aside class="cart-summary">
-                <form class="checkout-form" action="checkout.php" method="post">
-                    <div class="summary-header">
-                        <div>
-                            <p class="eyebrow">Step 2 of 2</p>
-                            <h2>Payment & Total</h2>
-                        </div>
-                        <span class="summary-badge">Secure</span>
-                    </div>
-
-                    <div class="cart-summary-row">
-                        <span>Items</span>
-                        <span>₱<?php echo number_format($cartTotal, 2); ?></span>
-                    </div>
-                    <div class="cart-summary-row total">
-                        <span>Total</span>
-                        <span>₱<?php echo number_format($cartTotal, 2); ?></span>
-                    </div>
-
-                    <fieldset class="payment-options">
-                        <legend>Payment Method</legend>
-                        <label class="payment-option">
-                            <input type="radio" name="payment_method" value="cod" <?php echo $selectedPayment === 'cod' ? 'checked' : ''; ?>>
-                            <span class="payment-radio" aria-hidden="true"></span>
-                            <div class="payment-visual">
-                                <span class="payment-icon cod"><i class="fa-solid fa-truck-fast"></i></span>
-                                <div class="payment-copy">
-                                    <span class="payment-title">Cash on Delivery</span>
-                                    <span class="payment-note">Pay when your order arrives</span>
-                                </div>
-                            </div>
-                        </label>
-                        <label class="payment-option">
-                            <input type="radio" name="payment_method" value="gcash" <?php echo $selectedPayment === 'gcash' ? 'checked' : ''; ?>>
-                            <span class="payment-radio" aria-hidden="true"></span>
-                            <div class="payment-visual">
-                                <span class="payment-icon wallet"><i class="fa-solid fa-wallet"></i></span>
-                                <div class="payment-copy">
-                                    <span class="payment-title">GCash</span>
-                                    <span class="payment-note">Instant wallet checkout</span>
-                                </div>
-                            </div>
-                        </label>
-                    </fieldset>
-                    <button class="btn-checkout" type="submit" name="place_order" value="1">Place Order</button>
-                </form>
-            </aside>
-        </div>
-    <?php endif; ?>
-
-    <?php if (!$cartHasItems): ?>
-        <a class="btn-checkout" href="products.php" style="max-width: 320px; display: inline-block;">Back to Products</a>
-    <?php endif; ?>
 </main>
 
 <?php include 'footer.php'; ?>

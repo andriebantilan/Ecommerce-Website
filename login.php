@@ -12,7 +12,7 @@ if($_SERVER["REQUEST_METHOD"] == "POST"){
 
         $_SESSION['user'] = [
             'email' => $email,
-            'fullname' => 'John Doe',
+            'fullname' => 'Andrie Bantilan',
             'phone' => '09123456789',
             'address' => 'Manila, Philippines'
         ];
